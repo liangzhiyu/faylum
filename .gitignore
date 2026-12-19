@@ -1,0 +1,16 @@
+/dist/
+.DS_Store
+
+/.cache/
+
+__pycache__/
+*.py[cod]
+*.test
+*.test.exe
+.env
+.env.*
+credentials.json
+auth.json
+
+# Local design explorations; production icons live in assets/.
+/output/

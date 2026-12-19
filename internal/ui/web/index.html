@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src mygo://localhost; style-src mygo://localhost; img-src &#x27;none&#x27;; connect-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;"><title>Faylum</title><link rel="stylesheet" href="style.css"></head><body>
+<main id="ask"><button id="closeChat" class="close-button" type="button" aria-label="收起窗口" title="收起窗口 · Esc" data-i18n-aria-label="chat.close" data-i18n-title="chat.close"></button><section id="resultArea" hidden><div id="result" role="log" aria-label="对话内容" data-i18n-aria-label="access.chat"></div></section><div id="composer"><label class="sr-only" for="prompt"><span data-i18n="access.prompt">输入问题，回车生成</span></label><textarea id="prompt" dir="auto" autofocus placeholder="问点什么…" rows="1" data-i18n-placeholder="chat.prompt"></textarea></div></main>
+<section id="settings" hidden><button id="closeSettings" class="close-button" type="button" data-i18n-aria-label="settings.close" data-i18n-title="settings.close" aria-label="收起窗口"></button>
+<header class="settings-header"><div class="settings-title-row"><h1><span data-i18n="settings.title">设置</span></h1></div><nav class="settings-tabs" role="tablist" aria-label="设置分类" data-i18n-aria-label="access.tabs">
+<button id="tab-general" type="button" role="tab" aria-selected="true" aria-controls="panel-general" data-tab="general"><span data-i18n="settings.general">通用</span></button>
+<button id="tab-model" type="button" role="tab" aria-selected="false" aria-controls="panel-model" tabindex="-1" data-tab="model"><span data-i18n="settings.model">模型</span></button>
+<button id="tab-agent" type="button" role="tab" aria-selected="false" aria-controls="panel-agent" tabindex="-1" data-tab="agent">Agent</button>
+<button id="tab-extensions" type="button" role="tab" aria-selected="false" aria-controls="panel-extensions" tabindex="-1" data-tab="extensions"><span data-i18n="settings.extensions">扩展</span></button>
+</nav></header>
+<form id="settingsForm" novalidate><div id="settingsContent">
+<div id="panel-general" role="tabpanel" aria-labelledby="tab-general">
+<label class="setting-row"><span data-i18n="settings.shortcut">快捷键</span><button id="hotkey" type="button" dir="ltr" data-i18n-title="shortcut.record" aria-pressed="false"></button></label><label class="setting-row"><span data-i18n="settings.session">会话保留时间</span><select id="sessionTimeout"><option value="-1" data-i18n="session.now">不保留</option><option value="1" data-i18n="session.1">收起后 1 分钟</option><option value="10" data-i18n="session.10">收起后 10 分钟</option><option value="30" data-i18n="session.30">收起后 30 分钟</option><option value="0" data-i18n="session.keep">始终保留</option></select></label><label class="setting-row"><span data-i18n="settings.language">界面语言</span><select id="language"></select></label>
+</div>
+<div id="panel-model" role="tabpanel" aria-labelledby="tab-model" hidden>
+
+<fieldset class="source-field"><legend data-i18n="auth.source">模型来源</legend><div class="source-options"><label><input type="radio" name="modelSource" value="custom"><span data-i18n="auth.custom">自定义 API</span></label><label><input type="radio" name="modelSource" value="openai-codex"><span>ChatGPT (Codex)</span></label></div></fieldset>
+<select id="authProvider" hidden aria-hidden="true" tabindex="-1"><option value="custom">Custom API</option><option value="openai-codex">ChatGPT (Codex)</option></select>
+<div id="customModel">
+<label id="providerChoiceRow" hidden><span>Provider</span><select id="providerChoice" dir="ltr"></select></label>
+<label><span data-i18n="model.url">API 地址</span><input id="baseURL" type="url" required placeholder="https://api.example.com/v1" dir="ltr"></label>
+<label><span data-i18n="model.key">API 密钥</span><input id="apiKey" type="password" autocomplete="off" placeholder="输入 API 密钥" data-i18n-placeholder="model.keyPlaceholder" dir="ltr"></label>
+<label><span data-i18n="model.name">模型名称</span><input id="modelName" required placeholder="模型 ID" data-i18n-placeholder="model.id" dir="ltr"></label>
+</div>
+<div id="codexModelPanel" hidden>
+<div class="auth-account"><span id="codexStatus" role="status"></span><button type="button" id="codexLogin" data-i18n="auth.login">登录 ChatGPT</button><button type="button" id="codexLogout" data-i18n="auth.logout" hidden>退出登录</button><button type="button" id="codexCancel" data-i18n="auth.cancel" hidden>取消</button></div>
+<div id="codexInteraction" hidden></div>
+<label><span data-i18n="model.name">模型名称</span><select id="codexModel" dir="ltr"></select></label><small id="codexModelHint" class="field-note" data-i18n="auth.modelHint">登录后选择模型。</small>
+</div>
+
+
+</div>
+<div id="panel-agent" role="tabpanel" aria-labelledby="tab-agent" hidden>
+<label><span data-i18n="model.system">系统提示词</span><textarea id="system" dir="auto" rows="2" placeholder="可选" data-i18n-placeholder="common.optional"></textarea></label>
+<label for="workingDirectory"><span data-i18n="agent.folder">工作文件夹</span></label><div class="folder-row"><input id="workingDirectory" placeholder="留空使用 Faylum 独立文件夹" dir="ltr"><button id="chooseFolder" type="button"><span data-i18n="common.chooseFolder">选择文件夹</span></button></div><small class="field-note"><span data-i18n="agent.folderHint">文件相对路径与命令从这里开始。</span></small>
+<fieldset class="tools-field"><legend><span data-i18n="agent.tools">内置工具</span></legend><div id="agentTools" class="tool-options"></div><small><span data-i18n="agent.toolsHint">可多选。写入、编辑和执行命令可修改本地文件。</span></small></fieldset>
+</div>
+<div id="panel-extensions" role="tabpanel" aria-labelledby="tab-extensions" hidden>
+<div id="extensionList">
+<div class="extensions-heading"><span id="extensionsLabel" data-i18n="settings.extensions">扩展</span><button id="addPackage" type="button" aria-expanded="false" aria-haspopup="menu" data-i18n="packages.add">＋ 添加扩展</button></div>
+<div id="packageInstaller" hidden>
+<div class="package-installer-heading"><label for="packageSource" data-i18n="packages.source">在线安装</label><button id="closePackageInstaller" class="close-button" type="button" data-i18n-aria-label="packages.cancel" data-i18n-title="packages.cancel" aria-label="取消"></button></div>
+<div class="package-source-row"><input id="packageSource" dir="ltr" autocomplete="off" spellcheck="false" placeholder="npm:包名 或 Git 仓库链接" data-i18n-placeholder="packages.placeholder"><button id="installPackage" type="button" data-i18n="packages.install">安装</button></div>
+</div>
+<div id="packageProgress" role="status" aria-live="polite" hidden><span id="packageProgressText"></span><button id="cancelPackage" class="quiet" type="button" data-i18n="packages.cancel">取消</button></div>
+<div id="allExtensions" class="extension-group-list"><div id="tavilyCard" class="extension-card"><div class="extension-summary"><div class="extension-title"><div class="extension-heading"><span class="extension-name">Tavily</span><span id="searchDisabled" class="extension-state" hidden></span></div><small data-i18n="extensions.search">联网搜索</small></div><input id="webSearch" type="checkbox" hidden><button id="configureSearch" type="button" class="quiet extension-more" aria-haspopup="menu" aria-expanded="false" data-i18n-aria-label="extensions.actions">⋯</button></div></div><div id="managedPackages"></div><div id="agentExtensions"></div></div>
+</div>
+<div id="searchConfig" class="extension-config" hidden>
+<button id="backExtensions" type="button" class="quiet extension-back"><span aria-hidden="true">‹</span> <span data-i18n="settings.extensions">扩展</span></button>
+<header class="extension-detail-heading"><h2 id="extensionDetailName"></h2><p id="extensionDetailDescription" hidden></p><small id="extensionDetailMeta" hidden></small></header>
+<div id="extensionDetailLocation" class="extension-detail-location"><div class="extension-location-heading"><span data-i18n="extensions.path">路径</span><button id="changeExtensionPath" type="button" class="quiet" data-i18n="extensions.changePath">更改路径…</button></div><div id="extensionDetailPath" dir="ltr"></div></div>
+<p id="extensionConfigNote" class="extension-config-note" data-i18n="extensions.configNote" hidden>此扩展的配置方式请参阅其说明文档。</p>
+<div id="searchFields">
+<div class="search-key-field"><div class="field-label-row"><label for="searchKey" data-i18n="search.key">Tavily API 密钥</label><button id="searchKeyHelp" type="button" class="field-help quiet" data-i18n-title="search.getKey" data-i18n-aria-label="search.getKey" title="获取 API 密钥" aria-label="获取 API 密钥"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .2c0 1.7-2.5 2-2.5 3.8"/><path d="M12 16h.01"/></svg></button></div><input id="searchKey" type="password" autocomplete="off" placeholder="输入 Tavily API 密钥" data-i18n-placeholder="search.keyPlaceholder" dir="ltr"></div>
+<div class="search-grid"><label><span data-i18n="search.calls">每轮最多搜索次数</span><input id="searchMaxCalls" type="number" min="0" max="100" required><small><span data-i18n="search.unlimited">0 表示不限次数</span></small></label><label><span data-i18n="search.results">每次返回结果数</span><input id="searchMaxResults" type="number" min="1" max="20" required></label></div>
+<label><span data-i18n="search.depth">搜索深度</span><select id="searchDepth"><option value="basic" data-i18n="search.basic">标准</option><option value="advanced" data-i18n="search.advanced">深入</option></select></label>
+</div></div>
+</div></div>
+<footer class="settings-footer"><span id="settingsStatus" role="status" aria-live="polite"><span data-i18n="save.auto">修改后自动保存</span></span><button id="back" type="button" class="quiet"><span data-i18n="common.back">返回</span></button></footer>
+</form></section>
+<div id="status" role="status" hidden></div><script src="bridge.js"></script><script src="core.js"></script><script src="locale.js"></script><script src="settings.js"></script><script src="extensions.js"></script><script src="auth.js"></script><script src="conversation.js"></script><script src="layout.js"></script><script src="app.js"></script></body></html>

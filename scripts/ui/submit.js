@@ -1,0 +1,41 @@
+window.__checkDone=false;
+(async()=>{
+ const check=(v,m)=>{if(!v)throw Error(m)};
+ window.resizePanel=async height=>{document.body.style.height=height+'px';};
+ window.startRequest=async()=>{};
+ $('prompt').value='调研下康比特蛋白粉的糖是不是代糖，对健康是否有影响';await send();
+ await new Promise(r=>setTimeout(r,120));fit();await new Promise(r=>setTimeout(r,80));
+ const area=$('resultArea'),question=document.querySelector('.question');
+ check(area.scrollHeight<=area.clientHeight+1,'short pending turn unexpectedly scrolls: '+area.scrollHeight+'/'+area.clientHeight);
+ check(question.getBoundingClientRect().top>=area.getBoundingClientRect().top,'question is clipped');
+ check($('composer').getBoundingClientRect().top>=area.getBoundingClientRect().bottom,'composer overlaps transcript');
+ // Simulate content whose layout changes after the streaming callback finishes.
+ receive({id:activeID,kind:'search',text:'正在执行命令…'});
+ receive({id:activeID,kind:'delta',text:'连接正常',html:'<p>连接正常</p>'});
+ receive({id:activeID,kind:'done'});
+ await new Promise(r=>setTimeout(r,100));
+ const before=lastHeight;
+ answerNode.style.paddingBottom='70px';
+ await new Promise(r=>setTimeout(r,150));
+ check(lastHeight>=before+69,'delayed content layout did not resize panel');
+ check(answerNode.getBoundingClientRect().bottom<=area.getBoundingClientRect().bottom+1,'answer clipped after layout');
+ let returned;
+ window.answerQuestion=async(id,answer)=>{returned=answer;};
+ const originalQuestions=document.querySelectorAll('.question').length;
+ showQuestion({ID:'custom-answer',Method:'select',Title:'目的地？',Options:['北京','上海']});
+ check(document.querySelectorAll('.question').length===originalQuestions,'opening question inserted an answer');
+ questionPanel.querySelector('button').click();
+ await new Promise(r=>setTimeout(r,20));
+ showQuestion({ID:'custom-input',Method:'input',Title:'目的地？'});
+ const input=questionPanel.querySelector('textarea');check(input,'inline custom input missing');
+ input.value='杭州';input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+ await new Promise(r=>setTimeout(r,20));
+ check(returned?.value==='杭州','custom answer not sent directly');
+ check(document.querySelectorAll('.tool-question').length===1,'question duplicated');
+ check([...document.querySelectorAll('.question')].at(-1).textContent==='杭州','final answer bubble missing');
+ answerNode.textContent='长消息内容。'.repeat(600);
+ fit();await new Promise(r=>setTimeout(r,150));
+ $('resultArea').scrollTop=120;await new Promise(r=>setTimeout(r,100));
+ check(getComputedStyle(document.elementFromPoint(110,12)).getPropertyValue('--app-region').trim()==='drag','scrolled text covers drag strip');
+ window.__checkDone=true;
+})().catch(e=>window.__checkError=String(e));true

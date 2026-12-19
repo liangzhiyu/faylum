@@ -1,0 +1,23 @@
+[
+  {
+    "name": "@juicesharp/rpiv-ask-user-question",
+    "version": "2.12.0",
+    "source": "https://registry.npmjs.org/@juicesharp/rpiv-ask-user-question/-/rpiv-ask-user-question-2.12.0.tgz",
+    "integrity": "sha512-DilWc7u25SwnK6ytuAWOTerP0AmOEfK4HXpgS1oEzkgv9d5g5T+PbLG+zcLn18M3B/J3poMG14iydG5O6iBsnw==",
+    "directory": "rpiv-ask-user-question"
+  },
+  {
+    "name": "@juicesharp/rpiv-config",
+    "version": "2.12.0",
+    "source": "https://registry.npmjs.org/@juicesharp/rpiv-config/-/rpiv-config-2.12.0.tgz",
+    "integrity": "sha512-eGjoCDCKz2JtKIUIpZ2y8CAVjxZYXCKa2D64ByozhkAWVblXsgyFLrQMk5k5Bv5RXRrA3GY66XNG5ExtEuGASA==",
+    "directory": "rpiv-ask-user-question/node_modules/@juicesharp/rpiv-config"
+  },
+  {
+    "name": "pi-memory",
+    "version": "0.4.2",
+    "source": "https://registry.npmjs.org/pi-memory/-/pi-memory-0.4.2.tgz",
+    "integrity": "sha512-voH+1MalADyVN23p79g4atdtPxzr1bDcfk1y0uCJL0xfodiSzNA5V5CcmODBTtHlrQzDT+AgasYPlgNWg8YPRQ==",
+    "directory": "pi-memory"
+  }
+]

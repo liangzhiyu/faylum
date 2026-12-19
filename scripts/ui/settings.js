@@ -1,0 +1,132 @@
+window.__checkDone=false;
+   (async()=>{
+    const el=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
+    const assert=(ok,label)=>{window.__checkStep=label;if(!ok)throw Error(label)};
+    el('closeChat').click();await wait(20);
+    assert(window.__hidden===true,'close click calls native bridge without event arguments');window.__hidden=false;
+    const settled=async()=>{for(let i=0;i<100;i++){await wait(20);if(![t('save.saving'),t('save.pending')].includes(el('settingsStatus').textContent))return;}throw Error('save timeout')};
+    const toggle=(name)=>document.querySelector('#agentTools input[value='+name+']').click();
+    const selected=()=>[...document.querySelectorAll('#agentTools input:checked')].map(i=>i.value).join(',');
+    const change=(id,value)=>{el(id).value=value;el(id).dispatchEvent(new Event('change',{bubbles:true}))};
+    await window.openSettings();assert(document.querySelectorAll('[name=modelSource]').length===2&&!el('piModelPanel'),'only API and Codex sources');assert(document.querySelectorAll('#agentTools input').length===7&&!document.querySelector('#agentTools input[value=todo]'),'only seven builtins');assert(document.querySelectorAll('[role=tab]').length===4,'four settings tabs');
+    const beforeEmptyModels=structuredClone(config), beforeEmptyModelInput=el('modelName').value;
+    for(const emptyModels of [null,undefined,[]]) {
+     config.providers[config.selectedProvider].models=emptyModels;
+     el('modelName').value='';assert(draftSettings().next.providers[config.selectedProvider].models.length===0,'empty model list can be saved');
+     el('modelName').value='first-model';assert(draftSettings().next.providers[config.selectedProvider].models[0].id==='first-model','first model can be added');
+    }
+    config=beforeEmptyModels;el('modelName').value=beforeEmptyModelInput;
+    await wait(80);assert(window.__windowPolicy.keepVisible,'settings remain visible when focus leaves for OAuth');
+    assert(el('apiKey').value===''&&el('apiKey').placeholder==='••••••••','key mask');
+    assert(el('panel-agent').contains(el('system'))&&el('panel-model').contains(el('baseURL'))&&el('panel-general').querySelectorAll('input,select,button').length===3,'settings responsibilities');
+    el('tab-general').click();el('hotkey').click();await wait(20);
+    assert(window.__recording&&el('hotkey').getAttribute('aria-pressed')==='true','shortcut recording suspends global shortcut');
+    el('hotkey').dispatchEvent(new KeyboardEvent('keydown',{key:'a',code:'KeyA',bubbles:true,cancelable:true}));await wait(20);
+    assert(window.__recording&&el('settingsStatus').classList.contains('error'),'plain letter rejected');
+    el('hotkey').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true,cancelable:true}));await wait(40);
+    assert(!window.__recording&&!window.__hidden&&el('hotkey').value==='alt+space','escape cancels without hiding');
+    el('hotkey').click();await wait(20);
+    el('hotkey').dispatchEvent(new KeyboardEvent('keydown',{key:'å',code:'KeyA',altKey:true,shiftKey:true,bubbles:true,cancelable:true}));await settled();
+    assert(window.__saved.c.hotkey==='alt+shift+a'&&!window.__recording,'physical shortcut recorded and auto-saved');
+    el('hotkey').click();await wait(20);window.dispatchEvent(new Event('blur'));await wait(40);
+    assert(!window.__recording&&el('hotkey').value==='alt+shift+a','blur cancels and restores global shortcut');
+    window.__failSave=true;el('hotkey').click();await wait(20);
+    el('hotkey').dispatchEvent(new KeyboardEvent('keydown',{key:'b',code:'KeyB',metaKey:true,bubbles:true,cancelable:true}));await settled();
+    assert(el('hotkey').value==='alt+shift+a'&&el('settingsStatus').classList.contains('error'),'failed shortcut save restores display');
+    window.__failSave=false;
+    el('tab-model').click();document.querySelector('[name=modelSource][value=openai-codex]').click();await settled();await wait(80);
+    assert(el('customModel').hidden&&!el('codexModelPanel').hidden,'Codex source hides API credentials');
+    assert(el('codexModel').options.length===2,'pi model catalog');
+    change('codexModel','test-codex');await settled();el('codexLogin').click();await wait(120);
+    assert(window.__authAction==='login'&&!el('codexLogout').hidden,'standard login and connected state');
+    assert(window.__saved.c.authProvider==='openai-codex'&&window.__saved.c.codexModel==='test-codex'&&window.__saved.c.selectedModel==='model','Codex settings preserve custom model');
+    window.onCodexAuth({prompt:{id:'auth-code',method:'input',title:'Authorization code'}});
+    el('codexInteraction').querySelector('input').value='test-code';el('codexInteraction').querySelector('button').click();await wait(40);
+    assert(window.__authReply.value==='test-code','auth prompt routed separately from conversation');
+    el('codexLogout').click();await wait(120);assert(!el('codexLogin').hidden,'logout state');
+    window.__holdAuth=true;el('codexLogin').click();await wait(80);el('codexCancel').click();await wait(80);assert(!el('settingsStatus').classList.contains('error')&&!el('codexLogin').hidden,'cancel authorization quietly');window.__holdAuth=false;
+    change('authProvider','custom');await settled();assert(!el('customModel').hidden&&el('codexModelPanel').hidden&&el('modelName').value==='model','switch back preserves custom provider');
+    el('tab-agent').click();assert(!el('panel-agent').hidden&&el('panel-general').hidden&&el('panel-extensions').hidden,'agent tab isolated');
+    toggle('grep');await wait(10);window.__folder='/tmp/extensions';el('tab-extensions').click();el('addPackage').click();document.querySelectorAll('[role=menuitem]')[1].click();
+    await settled();assert(window.__saved.c.agent.tools.join(',')==='read,grep'&&window.__saved.c.agent.extensions[0]==='/tmp/extensions','serialized latest save');
+    document.querySelector('#agentExtensions .extension-more').click();document.querySelectorAll('[role=menuitem]')[1].click();await settled();
+    assert(window.__saved.c.agent.extensions.length===0&&window.__saved.c.agent.disabledExtensions[0]==='/tmp/extensions','disabled extension retained');
+    document.querySelector('#agentExtensions .extension-more').click();document.querySelectorAll('[role=menuitem]')[1].click();await settled();
+    assert(window.__saved.c.agent.extensions[0]==='/tmp/extensions'&&window.__saved.c.agent.disabledExtensions.length===0,'extension re-enabled');
+    assert(document.querySelector('#agentExtensions .extension-title').tagName==='DIV'&&!document.querySelector('#agentExtensions .extension-config'),'extension names are plain text');
+    assert(window.__saved.action==='keep'&&window.__saved.key==='','keep key');
+    el('tab-agent').click();window.__folder='/tmp';el('chooseFolder').click();await settled();assert(window.__saved.c.agent.workingDirectory==='/tmp','folder selection');
+    window.__failSave=true;toggle('grep');await settled();
+    assert(el('settingsStatus').classList.contains('error'),'save error visible');
+    el('back').click();await window.openSettings();assert(document.querySelectorAll('#agentTools input').length===7&&!document.querySelector('#agentTools input[value=todo]'),'only seven builtins');assert(selected()==='read','draft retained');
+    window.__failSave=false;toggle('ls');await settled();
+    assert(window.__saved.c.agent.tools.join(',')==='read,ls','retry save');
+    el('tab-extensions').click();window.__folder='';document.querySelector('#agentExtensions .extension-more').click();document.querySelector('[role=menuitem]').click();el('changeExtensionPath').click();await wait(80);el('backExtensions').click();
+    assert(window.__saved.c.agent.extensions[0]==='/tmp/extensions','cancel retains extension');
+    window.__folder='/tmp/extensions';el('tab-extensions').click();el('addPackage').click();document.querySelectorAll('[role=menuitem]')[1].click();await wait(80);
+    assert(document.querySelectorAll('#agentExtensions .extension-card').length===1,'no duplicate extension');
+    window.__folder='/tmp/other';document.querySelector('#agentExtensions .extension-more').click();document.querySelector('[role=menuitem]').click();el('changeExtensionPath').click();await settled();el('backExtensions').click();
+    assert(window.__saved.c.agent.extensions[0]==='/tmp/other','replace extension');
+    document.querySelector('#agentExtensions .extension-more').click();[...document.querySelectorAll('[role=menuitem]')].find(b=>b.textContent==='移除').click();await settled();
+    assert(window.__saved.c.agent.extensions.length===0,'remove extension');
+    el('tab-model').click();change('apiKey','test-only-key');await settled();
+    assert(el('apiKey').value===''&&window.__saved.action==='replace','key masked after save');
+    el('tab-extensions').click();el('configureSearch').click();await wait(40);assert(getComputedStyle(el('settings')).getPropertyValue('--app-region').trim()==='no-drag','menu blank clicks reach WebKit');document.body.dispatchEvent(new Event('pointerdown',{bubbles:true}));assert(!document.querySelector('[role=menuitem]'),'outside click dismisses menu');el('configureSearch').click();document.querySelector('[role=menuitem]').click();assert(el('extensionList').hidden&&!el('searchConfig').hidden,'dedicated search settings');el('webSearch').checked=true;el('webSearch').dispatchEvent(new Event('change',{bubbles:true}));await settled();
+    assert(window.__saved.c.webSearch===true,'search toggle save');
+    window.openPrompt();assert(!el('ask').hidden&&el('settings').hidden,'activation opens prompt');await wait(80);assert(!window.__windowPolicy.keepVisible,'initial input still dismisses on blur');
+    el('prompt').value='测试追问';el('prompt').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));for(let i=0;i<100&&!document.querySelector('.answer strong');i++)await wait(30);
+    assert(document.querySelector('.question')?.textContent==='测试追问'&&document.querySelector('.answer strong')?.textContent==='回答'&&!el('prompt').disabled,'conversation');
+    await wait(80);assert(window.__windowPolicy.keepVisible,'conversation remains visible on blur');
+    for(const mode of ['select','input','cancel']) {
+     window.__askMode=mode==='cancel'?'select':mode;
+     el('prompt').value='提问测试';el('prompt').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+     for(let i=0;i<100&&!document.querySelector('.agent-question');i++)await wait(30);
+     const panel=document.querySelector('.agent-question');assert(panel,'question panel shown');
+     if(mode==='input') {panel.querySelector('textarea').value='自由答案';[...panel.querySelectorAll('button')].find(b=>b.textContent==='提交').click();}
+     else if(mode==='cancel') [...panel.querySelectorAll('button')].find(b=>b.textContent==='取消').click();
+     else panel.querySelector('button').click();
+     for(let i=0;i<100&&busy;i++)await wait(30);
+     assert(!document.querySelector('.agent-question')&&!el('prompt').disabled,'answer resumes generation');
+     const messages=[...document.querySelector('.turn:last-child').children].filter(n=>!n.hidden);
+     assert(messages[1].classList.contains('tool-question')&&messages[1].textContent==='请选择','question retained');
+     if(mode!=='cancel')assert(messages[2].classList.contains('question')&&messages[3].classList.contains('answer')&&messages[3].textContent==='继续','question answer continuation order');
+     assert(mode==='cancel'?window.__answer.cancelled:window.__answer.value===(mode==='input'?'自由答案':'茶'),'answer payload');
+    }
+    window.startRequest=async id=>{window.__request=id;window.receive({id,kind:'question',text:JSON.stringify({ID:'first',Method:'select',Title:'时间？',Options:['本周末']})})};
+    window.answerQuestion=async(id,answer)=>{
+     window.receive({id:window.__request,kind:'question_closed',text:id});
+     if(id==='first')window.receive({id:window.__request,kind:'question',text:JSON.stringify({ID:'second',Method:'select',Title:'活动？',Options:['运动健身']})});
+     else {window.receive({id:window.__request,kind:'delta',text:'周末运动安排',html:'<p>周末运动安排</p>'});window.receive({id:window.__request,kind:'done'})}
+    };
+    el('prompt').value='安排周末';el('prompt').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    for(let i=0;i<100&&!document.querySelector('.agent-question');i++)await wait(30);
+    document.querySelector('.agent-question button').click();await wait(30);
+    document.querySelector('.agent-question button').click();await wait(30);
+    const transcript=[...document.querySelector('.turn:last-child').children].filter(n=>!n.hidden&&!n.classList.contains('answer-actions')).map(n=>n.textContent);
+    assert(JSON.stringify(transcript)===JSON.stringify(['安排周末','时间？','本周末','活动？','运动健身','周末运动安排']),'consecutive questions and synchronous RPC ordering');
+    await window.openSettings();el('tab-extensions').click();
+    el('configureSearch').click();assert(extensionMenu,'search menu opens');
+    document.querySelector('[role=menuitem]').click();assert(!el('searchConfig').hidden,'search configuration opens');
+    el('backExtensions').click();assert(el('searchConfig').hidden&&!el('extensionList').hidden,'back to extensions list');
+    assert(el('settingsContent').scrollWidth<=el('settingsContent').clientWidth,'settings horizontal overflow');
+    assert(conversationConfig(config)===conversationConfig({...config,language:'ar'}),'language preferences preserve session');
+    const transcriptBefore=el('result').textContent, toolsBefore=selected(), urlBefore=el('baseURL').value;
+    assert(el('language').options.length===15&&!el('replyLanguage'),'14 languages plus automatic');
+    for(const language of languages) {
+     locale=language.code;applyLocale();
+     assert(document.documentElement.lang===language.code,'document language');
+     assert(document.documentElement.dir===(language.rtl?'rtl':'ltr'),'document direction');
+     assert(el('tab-general').textContent===catalogs[language.code]['settings.general'],'translated tab');
+     assert(el('sessionTimeout').options[0].textContent===catalogs[language.code]['session.now'],'translated options');
+     for(const name of ['general','model','agent','extensions']) {selectTab(name);assert(el('settingsContent').scrollWidth<=el('settingsContent').clientWidth,'no horizontal overflow '+language.code+' '+name);}
+     assert(el('result').textContent===transcriptBefore&&selected()===toolsBefore&&el('baseURL').value===urlBefore,'language preserves conversation and draft');
+    }
+    selectTab('general');change('language','en');await settled();
+    assert(window.__saved.c.language==='en'&&document.documentElement.lang==='en','UI language saved');
+    assert(displayMessage('__FAYLUM_I18N__:'+JSON.stringify({key:'error.config',args:{detail:'Invalid tool name'}}))==='Invalid settings: Invalid tool name','error code rendering');
+    change('language','auto');await settled();assert(document.documentElement.lang==='zh-CN','system language fallback');
+    assert(matchLocale('zh-Hant-HK')==='zh-TW'&&matchLocale('pt-PT')==='pt-BR','regional matching');
+    const englishSettings=catalogs.en['settings.title'];assert(t('nonexistent.key')==='nonexistent.key','missing key stable');
+    locale='ar';applyLocale();selectTab('general');
+    window.__checkDone=true;
+   })().catch(e=>{window.__checkError=String(e)});true
